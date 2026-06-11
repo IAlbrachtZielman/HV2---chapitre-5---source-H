@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vraagbouwer Frans</title>
+  <style>
+    :root{
+      --green:#72c947; --mint:#dff5d2; --yellow:#ffe16a; --pink:#ff8bb3;
+      --blue:#7dd3fc; --purple:#b99cff; --orange:#ffb347; --dark:#24323f;
+      --white:#fffdf7; --red:#ff5f6d;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #e8ffd9, #d7f1ff 45%, #fff0c7);
+      color:var(--dark); min-height:100vh; padding:24px;
+    }
+    .app{max-width:980px;margin:auto}
+    .card{
+      background:rgba(255,253,247,.95); border:4px solid var(--green); border-radius:28px;
+      box-shadow:0 12px 0 rgba(36,50,63,.10); padding:24px; position:relative; overflow:hidden;
+    }
+    h1{margin:0 0 8px;font-size:clamp(2rem,4vw,3.4rem);letter-spacing:.5px}
+    .subtitle{font-size:1.1rem;margin:0 0 18px}
+    .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .badge{background:var(--yellow);padding:8px 13px;border-radius:999px;font-weight:800}
+    .level-select{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    button{
+      border:0;border-radius:16px;padding:12px 16px;font-weight:800;font-size:1rem;cursor:pointer;
+      background:var(--dark);color:white;transition:.15s transform,.15s filter;
+    }
+    button:hover{transform:translateY(-2px);filter:brightness(1.05)}
+    button.secondary{background:var(--purple); color:#1b1236}
+    button.green{background:var(--green);color:#12330a}
+    button.pink{background:var(--pink);color:#3b0618}
+    button.yellow{background:var(--yellow);color:#4c3900}
+    button.ghost{background:#edf4fb;color:var(--dark)}
+    button.active{outline:4px solid var(--dark)}
+    .panel{background:#f6fbef;border:2px dashed #a8d888;border-radius:22px;padding:18px;margin:16px 0}
+    .question-box{
+      display:grid;grid-template-columns:1fr;gap:8px;background:#eaf9df;border-radius:20px;padding:16px;margin:14px 0;
+    }
+    .label{font-size:.85rem;text-transform:uppercase;font-weight:900;letter-spacing:.06em;color:#4b7a31}
+    .prompt{font-size:1.35rem;font-weight:850}
+    .instruction{font-size:.98rem;opacity:.9}
+    .word-bank,.answer-zone{
+      display:flex;gap:10px;flex-wrap:wrap;min-height:68px;padding:14px;border-radius:20px;
+    }
+    .word-bank{background:#eef7ff;border:3px solid #b9e2ff}
+    .answer-zone{background:#fff8db;border:3px dashed #e5bc2e;align-items:center}
+    .answer-zone.empty::before{content:"Sleep of klik de woorden hierheen";color:#9b842e;font-weight:750}
+    .word{
+      user-select:none;background:white;border:2px solid #d7dce5;border-radius:14px;padding:10px 13px;
+      font-weight:850;box-shadow:0 4px 0 rgba(0,0,0,.10);cursor:grab;
+    }
+    .word.fixed{background:#d9f7c7;border-color:#8fd96a;cursor:not-allowed}
+    .word:active{cursor:grabbing}
+    .word.selected{outline:3px solid var(--pink)}
+    .mode-row{display:none!important;gap:10px;flex-wrap:wrap;margin:12px 0}
+    .type-panel{display:none!important;
+      background:#fff8db;border:3px solid #e5bc2e;border-radius:20px;padding:14px;margin-top:12px;
+    }
+    .type-input{
+      width:100%;border:3px solid #d7dce5;border-radius:16px;padding:14px 16px;font-size:1.15rem;
+      font-weight:750;color:var(--dark);background:white;
+    }
+    .type-input:focus{outline:4px solid #b9e2ff}
+    .helper-words{
+      display:flex;gap:8px;flex-wrap:wrap;margin-top:10px
+    }
+
+    .inline-type{
+      min-width:190px; flex:1; border:0; outline:0; background:transparent;
+      font-size:1.05rem; font-weight:800; color:var(--dark); padding:10px 8px;
+    }
+    .inline-type::placeholder{color:#9b842e}
+    .answer-zone.has-input.empty::before{content:""}
+    .helper-chip{
+      background:#edf4fb;border:2px solid #d7dce5;border-radius:999px;padding:7px 10px;font-weight:800
+    }
+    .mini-note{font-size:.95rem;opacity:.82;margin-top:8px}
+    .task-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .use-badge{
+      display:inline-flex;align-items:center;gap:8px;
+      background:#ff8bb3;color:#3b0618;border:3px solid #e64b83;
+      border-radius:999px;padding:8px 14px;font-size:1.05rem;font-weight:950;
+      box-shadow:0 4px 0 rgba(0,0,0,.12);
+    }
+    .use-badge.inversion{background:#ffe16a;color:#4c3900;border-color:#e5bc2e}
+    .use-badge.estceque{background:#7dd3fc;color:#063247;border-color:#49aeda}
+    .use-badge.normal{background:#dff8d2;color:#12330a;border-color:#72c947}
+
+
+    .dragging-touch{
+      position:fixed!important; z-index:10000; pointer-events:none; opacity:.88; transform:scale(1.05);
+    }
+    .word{touch-action:none}
+
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .feedback{
+      min-height:70px;margin-top:14px;padding:14px 16px;border-radius:20px;font-weight:750;
+      display:flex;align-items:center;gap:12px;background:#edf4fb;
+    }
+    .feedback.good{background:#dff8d2;border:2px solid var(--green)}
+    .feedback.bad{background:#ffe2e6;border:2px solid var(--red)}
+    .feedback.tip{background:#fff4c7;border:2px solid var(--yellow)}
+    .big-smiley{font-size:2rem}
+    .progress{height:16px;background:#e8edf2;border-radius:999px;overflow:hidden;margin:16px 0}
+    .progress > div{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--blue),var(--pink));transition:.3s}
+    .scoreline{font-weight:850}
+    .hidden{display:none!important}
+    .confetti-piece{
+      position:fixed;top:-20px;width:10px;height:14px;border-radius:3px;z-index:9999;
+      animation:fall 1.5s linear forwards;
+    }
+    @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+    .end{
+      text-align:center;padding:24px;background:#fff6cf;border-radius:26px;border:3px solid var(--yellow);margin-top:16px
+    }
+    .end .emoji{font-size:4rem}
+    @media (min-width:760px){
+      .question-box{grid-template-columns:1fr}
+      .instruction{grid-column:1/-1}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <div class="topbar">
+      <div>
+        <h1>Vraagbouwer Frans 🌈</h1>
+        <p class="subtitle">Bouw Franse vragen met gewone vragen, <b>est-ce que</b> en vraagwoorden.</p>
+      </div>
+      <div class="badge" id="scoreBadge">Score: 0</div>
+    </div>
+
+    <div id="start">
+      <div class="panel">
+        <b>Kies je niveau:</b>
+        <div class="level-select">
+          <button class="green" onclick="startGame('basis')">Groen: basis</button>
+          <button class="yellow" onclick="startGame('midden')">Oranje: midden</button>
+          <button class="pink" onclick="startGame('uitdaging')">Roze: uitdaging</button>
+        </div>
+        <p>
+          <b>Groen:</b> het eerste woord staat soms al klaar.<br>
+          <b>Oranje:</b> slepen, klikken én typen in hetzelfde antwoordvak.<br>
+          <b>Roze:</b> hetzelfde, maar met extra aandacht voor de gevraagde vraagvorm.
+        </p>
+      </div>
+    </div>
+
+    <div id="game" class="hidden">
+      <div class="topbar">
+        <div class="scoreline" id="levelLabel"></div>
+        <div class="scoreline" id="questionCount"></div>
+      </div>
+      <div class="progress"><div id="progressFill"></div></div>
+
+      <div class="question-box">
+        <div>
+          <div class="label">Opdracht</div>
+          <div class="prompt" id="prompt"></div>
+        </div>
+      </div>
+
+      <div id="modeRow" class="mode-row hidden">
+        <button id="dragModeBtn" class="secondary" onclick="setMode('drag')">🧩 Woorden slepen</button>
+        <button id="typeModeBtn" class="secondary" onclick="setMode('type')">⌨️ Zelf typen</button>
+      </div>
+
+      <div id="typePanel" class="type-panel hidden">
+        <div class="label">Typ je antwoord</div>
+        <input id="typeInput" class="type-input" type="text" placeholder="typ hier je Franse vraag..." autocomplete="off" />
+        <div class="mini-note" id="typeNote"></div>
+        <div id="helperWords" class="helper-words hidden"></div>
+      </div>
+
+      <div class="label" id="wordLabel">Woorden</div>
+      <div class="word-bank" id="wordBank"></div>
+
+      <div class="label" style="margin-top:12px">Jouw vraag</div>
+      <div class="answer-zone empty" id="answerZone"></div>
+
+      <div class="controls">
+        <button class="green" onclick="checkAnswer()">Check</button>
+        <button class="ghost" onclick="resetCurrent()">Opnieuw proberen</button>
+        <button class="secondary" onclick="giveSmallTip()">Kleine tip</button>
+        <button class="pink" onclick="showStart()">Ander niveau</button>
+      </div>
+
+      <div id="feedback" class="feedback">Zet de woorden in de goede volgorde.</div>
+      <div id="end" class="end hidden"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const basisQuestions = [
+  {
+    nl:"Ben je ziek?", fr:["tu","es","malade","?"], type:"gewone vraag",
+    accepted:[["tu","es","malade","?"]],
+    tip:"Bij een gewone vraag blijft de gewone zin staan. Alleen het vraagteken maakt er een vraag van.",
+    explain:"Bij een gewone vraag is de volgorde: onderwerp + werkwoord + rest."
+  },
+  {
+    nl:"Ben je ziek?", fr:["est-ce que","tu","es","malade","?"], type:"est-ce que",
+    accepted:[["est-ce que","tu","es","malade","?"]],
+    tip:"Bij est-ce que zet je est-ce que vóór de gewone zin.",
+    explain:"De volgorde is: est-ce que + onderwerp + werkwoord + rest."
+  },
+  {
+    nl:"Is hij ziek?", fr:["est-ce qu’","il","est","malade","?"], type:"est-ce que",
+    accepted:[["est-ce qu’","il","est","malade","?"]],
+    tip:"Voor een klinker verandert que in qu’.",
+    explain:"Omdat il met een klinkerklank begint, wordt que → qu’. Daarna komt il est malade."
+  },
+  {
+    nl:"Hoe heet jij?", fr:["comment","tu","t’appelles","?"], type:"vraagwoord vooraan",
+    accepted:[["comment","tu","t’appelles","?"],["tu","t’appelles","comment","?"]],
+    tip:"Het vraagwoord comment mag aan het begin óf achteraan staan.",
+    explain:"Allebei kan: comment tu t’appelles ? of tu t’appelles comment ?"
+  },
+  {
+    nl:"Waar woon jij?", fr:["tu","habites","où","?"], type:"vraagwoord achteraan",
+    accepted:[["où","tu","habites","?"],["tu","habites","où","?"]],
+    tip:"Het vraagwoord où mag aan het begin óf achteraan staan.",
+    explain:"Allebei kan: où tu habites ? of tu habites où ?"
+  },
+  {
+    nl:"Wat heb jij?", fr:["qu’est-ce que","tu","as","?"], type:"qu’est-ce que",
+    accepted:[["qu’est-ce que","tu","as","?"]],
+    tip:"Bij qu’est-ce que blijft qu’est-ce que vooraan staan. Deze kan dus niet achteraan.",
+    explain:"Qu’est-ce que betekent hier wat. De volgorde is: qu’est-ce que + onderwerp + werkwoord."
+  }
+];
+
+const middenQuestions = [
+  ...basisQuestions,
+  {
+    nl:"Waar woon jij?", fr:["où","est-ce que","tu","habites","?"], type:"vraagwoord + est-ce que",
+    accepted:[["où","est-ce que","tu","habites","?"]],
+    tip:"Met est-ce que is de volgorde: vraagwoord + est-ce que + gewone zin.",
+    explain:"De volgorde is: où + est-ce que + tu habites."
+  },
+  {
+    nl:"Hoe heet jij?", fr:["comment","est-ce que","tu","t’appelles","?"], type:"vraagwoord + est-ce que",
+    accepted:[["comment","est-ce que","tu","t’appelles","?"]],
+    tip:"Met est-ce que is de volgorde: vraagwoord + est-ce que + gewone zin.",
+    explain:"De volgorde is: comment + est-ce que + tu t’appelles."
+  },
+  {
+    nl:"Wanneer ga jij naar de dokter?", fr:["quand","est-ce que","tu","vas","voir","le","docteur","?"], type:"vraagwoord + est-ce que",
+    accepted:[["quand","est-ce que","tu","vas","voir","le","docteur","?"],["tu","vas","voir","le","docteur","quand","?"]],
+    tip:"Het vraagwoord quand mag met est-ce que vooraan of in spreektaal achteraan.",
+    explain:"Allebei kan: quand est-ce que tu vas voir le docteur ? of tu vas voir le docteur quand ?"
+  },
+  {
+    nl:"Waarom blijf jij in bed?", fr:["pourquoi","est-ce que","tu","restes","au","lit","?"], type:"vraagwoord + est-ce que",
+    accepted:[["pourquoi","est-ce que","tu","restes","au","lit","?"],["tu","restes","au","lit","pourquoi","?"]],
+    tip:"Het vraagwoord pourquoi mag met est-ce que vooraan of in spreektaal achteraan.",
+    explain:"Allebei kan: pourquoi est-ce que tu restes au lit ? of tu restes au lit pourquoi ?"
+  },
+  {
+    nl:"Hoeveel broers heb jij?", fr:["combien","est-ce que","tu","as","de","frères","?"], type:"vraagwoord + est-ce que",
+    accepted:[["combien","est-ce que","tu","as","de","frères","?"],["tu","as","combien","de","frères","?"]],
+    tip:"Combien kan met est-ce que vooraan of in spreektaal na het werkwoord.",
+    explain:"Allebei kan: combien est-ce que tu as de frères ? of tu as combien de frères ?"
+  }
+];
+
+const uitdagingQuestions = [
+  {
+    nl:"Ben je ziek?", instruction:"Gebruik: gewone vraag", fr:["tu","es","malade","?"],
+    accepted:[["tu","es","malade","?"]],
+    grammarCorrect:[["est-ce que","tu","es","malade","?"]],
+    tip:"Bij een gewone vraag blijft de volgorde van de zin hetzelfde.",
+    explain:"Hier werd gevraagd om een gewone vraag: tu es malade ?"
+  },
+  {
+    nl:"Ben je ziek?", instruction:"Gebruik: est-ce que", fr:["est-ce que","tu","es","malade","?"],
+    accepted:[["est-ce que","tu","es","malade","?"]],
+    grammarCorrect:[["tu","es","malade","?"]],
+    tip:"Bij est-ce que zet je est-ce que vóór de gewone zin.",
+    explain:"Hier werd gevraagd om est-ce que: est-ce que tu es malade ?"
+  },
+  {
+    nl:"Is hij ziek?", instruction:"Gebruik: est-ce qu’", fr:["est-ce qu’","il","est","malade","?"],
+    accepted:[["est-ce qu’","il","est","malade","?"]],
+    grammarCorrect:[],
+    tip:"Voor il gebruik je est-ce qu’ omdat il met een klinkerklank begint.",
+    explain:"Hier werd gevraagd om est-ce qu’: est-ce qu’il est malade ?"
+  },
+  {
+    nl:"Hoe heet jij?", instruction:"Gebruik: vraagwoord vooraan", fr:["comment","tu","t’appelles","?"],
+    accepted:[["comment","tu","t’appelles","?"]],
+    grammarCorrect:[["tu","t’appelles","comment","?"],["comment","est-ce que","tu","t’appelles","?"]],
+    tip:"Vraagwoord vooraan betekent: comment staat aan het begin.",
+    explain:"Hier werd gevraagd om vraagwoord vooraan: comment tu t’appelles ?"
+  },
+  {
+    nl:"Hoe heet jij?", instruction:"Gebruik: vraagwoord achteraan", fr:["tu","t’appelles","comment","?"],
+    accepted:[["tu","t’appelles","comment","?"]],
+    grammarCorrect:[["comment","tu","t’appelles","?"],["comment","est-ce que","tu","t’appelles","?"]],
+    tip:"Vraagwoord achteraan betekent: eerst de gewone zin, daarna comment.",
+    explain:"Hier werd gevraagd om vraagwoord achteraan: tu t’appelles comment ?"
+  },
+  {
+    nl:"Waar woon jij?", instruction:"Gebruik: est-ce que", fr:["où","est-ce que","tu","habites","?"],
+    accepted:[["où","est-ce que","tu","habites","?"]],
+    grammarCorrect:[["tu","habites","où","?"],["où","tu","habites","?"]],
+    tip:"Met est-ce que staat het vraagwoord vooraan. Daarna komt est-ce que + gewone zin.",
+    explain:"Hier werd gevraagd om est-ce que: où est-ce que tu habites ?"
+  },
+  {
+    nl:"Waar woon jij?", instruction:"Gebruik: vraagwoord achteraan", fr:["tu","habites","où","?"],
+    accepted:[["tu","habites","où","?"]],
+    grammarCorrect:[["où","tu","habites","?"],["où","est-ce que","tu","habites","?"]],
+    tip:"Bij vraagwoord achteraan blijft de gewone zin staan. Où komt vlak voor het vraagteken.",
+    explain:"Hier werd gevraagd om vraagwoord achteraan: tu habites où ?"
+  },
+  {
+    nl:"Wat heb jij?", instruction:"Gebruik: qu’est-ce que", fr:["qu’est-ce que","tu","as","?"],
+    accepted:[["qu’est-ce que","tu","as","?"]],
+    grammarCorrect:[],
+    tip:"Qu’est-ce que blijft altijd vooraan staan. Deze kan niet achteraan.",
+    explain:"Hier werd gevraagd om qu’est-ce que: qu’est-ce que tu as ?"
+  },
+  {
+    nl:"Wanneer ga jij naar de dokter?", instruction:"Gebruik: est-ce que", fr:["quand","est-ce que","tu","vas","voir","le","docteur","?"],
+    accepted:[["quand","est-ce que","tu","vas","voir","le","docteur","?"]],
+    grammarCorrect:[["tu","vas","voir","le","docteur","quand","?"]],
+    tip:"Met est-ce que staat quand vooraan. Daarna komt est-ce que + gewone zin.",
+    explain:"Hier werd gevraagd om est-ce que: quand est-ce que tu vas voir le docteur ?"
+  },
+  {
+    nl:"Wanneer ga jij naar de dokter?", instruction:"Gebruik: vraagwoord achteraan", fr:["tu","vas","voir","le","docteur","quand","?"],
+    accepted:[["tu","vas","voir","le","docteur","quand","?"]],
+    grammarCorrect:[["quand","est-ce que","tu","vas","voir","le","docteur","?"]],
+    tip:"Vraagwoord achteraan betekent: eerst de gewone zin, daarna quand.",
+    explain:"Hier werd gevraagd om vraagwoord achteraan: tu vas voir le docteur quand ?"
+  },
+  {
+    nl:"Waarom blijf jij in bed?", instruction:"Gebruik: est-ce que", fr:["pourquoi","est-ce que","tu","restes","au","lit","?"],
+    accepted:[["pourquoi","est-ce que","tu","restes","au","lit","?"]],
+    grammarCorrect:[["tu","restes","au","lit","pourquoi","?"]],
+    tip:"Met est-ce que staat pourquoi vooraan. Daarna komt est-ce que + gewone zin.",
+    explain:"Hier werd gevraagd om est-ce que: pourquoi est-ce que tu restes au lit ?"
+  },
+  {
+    nl:"Waarom blijf jij in bed?", instruction:"Gebruik: vraagwoord achteraan", fr:["tu","restes","au","lit","pourquoi","?"],
+    accepted:[["tu","restes","au","lit","pourquoi","?"]],
+    grammarCorrect:[["pourquoi","est-ce que","tu","restes","au","lit","?"]],
+    tip:"Vraagwoord achteraan betekent: eerst de gewone zin, daarna pourquoi.",
+    explain:"Hier werd gevraagd om vraagwoord achteraan: tu restes au lit pourquoi ?"
+  }
+];
+
+let questions = [];
+let index = 0;
+let score = 0;
+let level = "basis";
+let attempts = {};
+let draggedEl = null;
+let answerMode = "drag";
+
+const bank = document.getElementById("wordBank");
+const zone = document.getElementById("answerZone");
+const feedback = document.getElementById("feedback");
+const typePanel = document.getElementById("typePanel");
+const typeInput = document.getElementById("typeInput");
+const helperWords = document.getElementById("helperWords");
+const modeRow = document.getElementById("modeRow");
+const wordLabel = document.getElementById("wordLabel");
+
+function getQuestionSet(chosenLevel){
+  if(chosenLevel === "basis") return shuffle(basisQuestions).slice(0, 6);
+  if(chosenLevel === "midden") return shuffle(middenQuestions).slice(0, 8);
+  return shuffle(uitdagingQuestions).slice(0, 10);
+}
+
+function shuffle(arr){ return [...arr].sort(() => Math.random() - 0.5); }
+
+function setMode(mode){
+  answerMode = mode;
+  const isType = mode === "type";
+  typePanel.classList.toggle("hidden", !isType);
+  bank.classList.toggle("hidden", isType);
+  zone.classList.toggle("hidden", isType);
+  wordLabel.classList.toggle("hidden", isType);
+  document.getElementById("dragModeBtn")?.classList.toggle("active", !isType);
+  document.getElementById("typeModeBtn")?.classList.toggle("active", isType);
+  if(isType) setTimeout(() => typeInput.focus(), 50);
+  feedback.className = "feedback";
+  feedback.textContent = isType ? "Typ de Franse vraag en klik op Check." : "Zet de woorden in de goede volgorde.";
+}
+
+function normalizeAnswer(text){
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/\s+\?/g, " ?")
+    .replace(/est ce que/g, "est-ce que")
+    .replace(/est ce qu'/g, "est-ce qu'")
+    .replace(/qu est ce que/g, "qu'est-ce que")
+    .replace(/qu’est-ce que/g, "qu'est-ce que")
+    .replace(/est-ce qu’/g, "est-ce qu'")
+    .replace(/qu’est-ce/g, "qu'est-ce");
+}
+
+function optionToText(option){
+  return normalizeAnswer(option.join(" "));
+}
+
+function startGame(chosenLevel){
+  level = chosenLevel;
+  questions = getQuestionSet(level);
+  index = 0; score = 0; attempts = {};
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  document.getElementById("end").classList.add("hidden");
+  answerMode = "drag";
+  bank.classList.remove("hidden");
+  zone.classList.remove("hidden");
+  typePanel.classList.add("hidden");
+  modeRow.classList.add("hidden");
+  wordLabel.classList.remove("hidden");
+  document.querySelectorAll(".controls button").forEach(b => b.classList.remove("hidden"));
+  document.getElementById("levelLabel").textContent = "Niveau: " + (level==="basis"?"Groen":level==="midden"?"Oranje":"Roze");
+  renderQuestion();
+}
+
+function showStart(){
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("start").classList.remove("hidden");
+}
+
+function renderQuestion(){
+  const q = questions[index];
+  bank.innerHTML = ""; zone.innerHTML = ""; zone.classList.add("empty");
+  typeInput.value = "";
+  helperWords.innerHTML = "";
+  feedback.className = "feedback";
+  feedback.textContent = level === "basis" ? "Zet de woorden in de goede volgorde." : "Sleep, klik of typ de woorden in de goede volgorde.";
+  document.getElementById("scoreBadge").textContent = "Score: " + score;
+  document.getElementById("questionCount").textContent = `Vraag ${index+1} van ${questions.length}`;
+  document.getElementById("progressFill").style.width = `${(index / questions.length) * 100}%`;
+
+  const promptEl = document.getElementById("prompt");
+
+  if(level === "basis"){
+    promptEl.textContent = q.nl + "  →  (" + q.type + ")";
+  } else {
+    const useText = q.instruction ? q.instruction.replace("Gebruik:", "").trim() : q.type;
+    const cleanNl = q.nl;
+
+    let badgeClass = "use-badge";
+    if(useText.includes("est-ce que") || useText.includes("qu’est-ce que") || useText.includes("est-ce qu")) badgeClass += " estceque";
+    else if(useText.includes("gewone")) badgeClass += " normal";
+    else badgeClass += " inversion";
+
+    promptEl.innerHTML = `
+      <div class="task-line">
+        <span>${cleanNl}</span>
+        <span class="${badgeClass}">⚠️ Gebruik: ${useText}</span>
+      </div>
+    `;
+  }
+
+  modeRow.classList.add("hidden");
+  typePanel.classList.add("hidden");
+  helperWords.classList.add("hidden");
+  bank.classList.remove("hidden");
+  zone.classList.remove("hidden");
+  wordLabel.classList.remove("hidden");
+
+  let words = [...q.fr];
+
+  if(level === "basis" && q.fr.length > 4){
+    addWordToZone(q.fr[0], true);
+    words = q.fr.slice(1);
+    zone.classList.remove("empty");
+  }
+
+  if(level === "uitdaging"){
+    const distractors = ["est-ce que","qu’est-ce que","où","comment","pourquoi","quand","tu","as"];
+    const extras = shuffle(distractors.filter(w => !words.includes(w))).slice(0, 2);
+    words = words.concat(extras);
+  }
+
+  shuffle(words).forEach(w => addWordToBank(w));
+  if(level !== "basis") addInlineTypeInput();
+}
+
+
+function addInlineTypeInput(){
+  const input = document.createElement("input");
+  input.className = "inline-type";
+  input.id = "inlineTypeInput";
+  input.type = "text";
+  input.placeholder = "typ ook hier...";
+  input.autocomplete = "off";
+  zone.appendChild(input);
+  zone.classList.add("has-input");
+
+  input.addEventListener("input", () => handleInlineTyping(input));
+  input.addEventListener("keydown", (e) => {
+    if(e.key === "Enter"){
+      e.preventDefault();
+      checkAnswer();
+    }
+    if(e.key === "Backspace" && input.value === ""){
+      const words = [...zone.querySelectorAll(".word:not(.fixed)")];
+      const last = words[words.length - 1];
+      if(last) bank.appendChild(last);
+      zone.classList.toggle("empty", zone.querySelectorAll(".word").length === 0);
+    }
+  });
+}
+
+function handleInlineTyping(input){
+  const typed = normalizeAnswer(input.value).trim();
+  if(!typed) return;
+
+  const candidates = [...bank.querySelectorAll(".word:not(.fixed)")];
+  const match = candidates.find(card => normalizeAnswer(card.textContent) === typed);
+  if(match){
+    zone.insertBefore(match, input);
+    input.value = "";
+    zone.classList.remove("empty");
+    return;
+  }
+
+  // Laat ook een spatie na het volledige woord werken.
+  const raw = input.value;
+  if(raw.endsWith(" ")){
+    const noSpace = normalizeAnswer(raw).trim();
+    const matchAfterSpace = candidates.find(card => normalizeAnswer(card.textContent) === noSpace);
+    if(matchAfterSpace){
+      zone.insertBefore(matchAfterSpace, input);
+      input.value = "";
+      zone.classList.remove("empty");
+    }
+  }
+}
+
+function makeWord(text, fixed=false){
+  const span = document.createElement("span");
+  span.className = "word" + (fixed ? " fixed" : "");
+  span.textContent = text;
+  if(!fixed){
+    span.draggable = true;
+    span.addEventListener("dragstart", e => {
+      draggedEl = span;
+      e.dataTransfer.setData("text/plain", text);
+    });
+    span.addEventListener("click", () => moveWord(span));
+    span.addEventListener("pointerdown", startPointerDrag);
+  }
+  return span;
+}
+
+function addWordToBank(text){ bank.appendChild(makeWord(text)); }
+function addWordToZone(text, fixed=false){ zone.appendChild(makeWord(text, fixed)); }
+
+function moveWord(el){
+  if(el.parentElement === bank){
+    const input = document.getElementById("inlineTypeInput");
+    if(input) zone.insertBefore(el, input);
+    else zone.appendChild(el);
+    zone.classList.remove("empty");
+  } else if(!el.classList.contains("fixed")){
+    bank.appendChild(el);
+    if(zone.querySelectorAll(".word").length === 0) zone.classList.add("empty");
+  }
+}
+
+[bank, zone].forEach(area => {
+  area.addEventListener("dragover", e => e.preventDefault());
+  area.addEventListener("drop", e => {
+    e.preventDefault();
+    if(draggedEl && !draggedEl.classList.contains("fixed")) {
+      area.appendChild(draggedEl);
+      zone.classList.toggle("empty", zone.querySelectorAll(".word").length === 0);
+      draggedEl = null;
+    }
+  });
+});
+
+function startPointerDrag(e){
+  if(e.pointerType === "mouse") return;
+  const el = e.currentTarget;
+  if(el.classList.contains("fixed")) return;
+
+  e.preventDefault();
+  const originalParent = el.parentElement;
+  const rect = el.getBoundingClientRect();
+  const ghost = el.cloneNode(true);
+  ghost.classList.add("dragging-touch");
+  ghost.style.width = rect.width + "px";
+  ghost.style.left = rect.left + "px";
+  ghost.style.top = rect.top + "px";
+  document.body.appendChild(ghost);
+  el.style.visibility = "hidden";
+
+  function move(ev){
+    ghost.style.left = (ev.clientX - rect.width/2) + "px";
+    ghost.style.top = (ev.clientY - rect.height/2) + "px";
+  }
+
+  function up(ev){
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    ghost.remove();
+    el.style.visibility = "";
+
+    const target = document.elementFromPoint(ev.clientX, ev.clientY);
+    const targetArea = target?.closest?.("#wordBank, #answerZone");
+
+    if(targetArea){
+      const input = targetArea.id === "answerZone" ? document.getElementById("inlineTypeInput") : null;
+      if(input) targetArea.insertBefore(el, input);
+      else targetArea.appendChild(el);
+    } else {
+      originalParent.appendChild(el);
+    }
+
+    zone.classList.toggle("empty", zone.querySelectorAll(".word").length === 0);
+  }
+
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
+function currentAnswer(){
+  return [...zone.querySelectorAll(".word")].map(w => w.textContent);
+}
+
+function checkAnswer(){
+  const q = questions[index];
+  let correct = false;
+  let wrongForm = false;
+
+  const inlineInput = document.getElementById("inlineTypeInput");
+  if(inlineInput && inlineInput.value.trim() !== ""){
+    handleInlineTyping(inlineInput);
+  }
+
+  const answer = currentAnswer();
+  correct = q.accepted.some(option => option.join(" ") === answer.join(" "));
+  wrongForm = !correct && (q.grammarCorrect || []).some(option => option.join(" ") === answer.join(" "));
+
+  attempts[index] = (attempts[index] || 0) + 1;
+
+  if(correct){
+    score++;
+    feedback.className = "feedback good";
+    feedback.innerHTML = `<span class="big-smiley">😊</span><span>Bien fait! Deze vraag klopt helemaal.</span>`;
+    burstConfetti();
+    setTimeout(nextQuestion, 1200);
+  } else if(wrongForm){
+    feedback.className = "feedback tip";
+    feedback.innerHTML = `<span class="big-smiley">🤔</span><span>Deze vraag is grammaticaal goed, maar je gebruikt niet de gevraagde vraagvorm. Kijk nog eens naar de opdrachtbadge.</span>`;
+  } else {
+    if(attempts[index] === 1){
+      feedback.className = "feedback tip";
+      feedback.innerHTML = `<span class="big-smiley">🤔</span><span>Het klopt nog niet helemaal. Kijk nog eens naar: <b>${q.tip}</b></span>`;
+    } else {
+      feedback.className = "feedback bad";
+      feedback.innerHTML = `<span class="big-smiley">🧐</span><span>Nog niet goed. <b>Wat niet klopt:</b> ${q.explain}<br>Probeer de volgorde opnieuw te bouwen.</span>`;
+    }
+  }
+}
+
+function giveSmallTip(){
+  const q = questions[index];
+  feedback.className = "feedback tip";
+  feedback.innerHTML = `<span class="big-smiley">💡</span><span>${q.tip}</span>`;
+}
+
+function resetCurrent(){
+  const fixed = [...zone.querySelectorAll(".word.fixed")].map(w => w.textContent);
+  const movable = [...zone.querySelectorAll(".word:not(.fixed)")].map(w => w.textContent);
+  movable.forEach(addWordToBank);
+  zone.innerHTML = "";
+  zone.classList.remove("has-input");
+  fixed.forEach(w => addWordToZone(w, true));
+  if(level !== "basis") addInlineTypeInput();
+  zone.classList.toggle("empty", zone.querySelectorAll(".word").length === 0);
+  feedback.className = "feedback";
+  feedback.textContent = level === "basis" ? "Probeer het nog eens." : "Probeer het nog eens: sleep, klik of typ de woorden.";
+}
+
+function nextQuestion(){
+  index++;
+  if(index >= questions.length) showEnd();
+  else renderQuestion();
+}
+
+function showEnd(){
+  document.getElementById("progressFill").style.width = "100%";
+  document.getElementById("questionCount").textContent = "Klaar!";
+  bank.innerHTML = ""; zone.innerHTML = "";
+  bank.classList.add("hidden");
+  zone.classList.add("hidden");
+  typePanel.classList.add("hidden");
+  modeRow.classList.add("hidden");
+  wordLabel.classList.add("hidden");
+  document.querySelectorAll(".controls button").forEach(b => b.classList.add("hidden"));
+  feedback.className = "feedback good";
+  feedback.innerHTML = `<span class="big-smiley">🎉</span><span>Je hebt dit niveau afgerond.</span>`;
+
+  const levelOptions = [
+    {key:"basis", label:"Groen: basis"},
+    {key:"midden", label:"Oranje: midden"},
+    {key:"uitdaging", label:"Roze: uitdaging"}
+  ].filter(item => item.key !== level);
+
+  const end = document.getElementById("end");
+  end.classList.remove("hidden");
+  end.innerHTML = `
+    <div class="emoji">🏆</div>
+    <h2>Bien fait!</h2>
+    <p>Je score: <b>${score} van ${questions.length}</b></p>
+    <p>Kies hoe je verder wilt oefenen:</p>
+    <div class="level-select" style="justify-content:center">
+      <button class="green" onclick="startGame(level)">Nog een keer dit niveau</button>
+      ${levelOptions.map(item => `<button class="${item.key === "midden" ? "yellow" : item.key === "uitdaging" ? "pink" : "green"}" onclick="startGame('${item.key}')">${item.label}</button>`).join("")}
+    </div>
+  `;
+  burstConfetti(80);
+}
+
+// Los typveld is vervangen door typen in het antwoordvak.
+
+function burstConfetti(amount=45){
+  const colors = ["#72c947","#ffe16a","#ff8bb3","#7dd3fc","#b99cff","#ffb347"];
+  for(let i=0;i<amount;i++){
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random()*100 + "vw";
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDelay = Math.random()*0.25 + "s";
+    piece.style.transform = `rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(), 1800);
+  }
+}
+</script>
+</body>
+</html>
